@@ -1,0 +1,1244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>ElecCalc — Electrical Design Calculators</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+:root {
+  --bg: #0a0e1a;
+  --surface: #111827;
+  --card: #1a2235;
+  --border: #2a3a55;
+  --accent: #00d4ff;
+  --accent2: #7c3aed;
+  --green: #00e676;
+  --orange: #ff9800;
+  --red: #ff5252;
+  --text: #e8edf5;
+  --muted: #7a8a9e;
+  --font-head: 'Syne', sans-serif;
+  --font-mono: 'Space Mono', monospace;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--bg);color:var(--text);font-family:var(--font-head);min-height:100vh;}
+::-webkit-scrollbar{width:6px;}
+::-webkit-scrollbar-track{background:var(--surface);}
+::-webkit-scrollbar-thumb{background:var(--accent);border-radius:3px;}
+
+/* NAV */
+nav{background:var(--surface);border-bottom:1px solid var(--border);padding:0 2rem;display:flex;align-items:center;justify-content:space-between;height:64px;position:sticky;top:0;z-index:100;}
+.logo{font-size:1.5rem;font-weight:800;color:var(--accent);letter-spacing:-1px;}
+.logo span{color:var(--text);}
+.nav-links{display:flex;gap:1.5rem;align-items:center;}
+.nav-links a{color:var(--muted);text-decoration:none;font-size:.85rem;font-weight:600;letter-spacing:.5px;transition:.2s;}
+.nav-links a:hover{color:var(--accent);}
+.btn-login{background:var(--accent);color:var(--bg);padding:.4rem 1.1rem;border-radius:6px;font-weight:700;font-size:.82rem;border:none;cursor:pointer;transition:.2s;}
+.btn-login:hover{opacity:.85;}
+
+/* HERO */
+.hero{padding:4rem 2rem 2rem;text-align:center;background:radial-gradient(ellipse 80% 50% at 50% 0%, rgba(0,212,255,.08) 0%, transparent 70%);}
+.hero h1{font-size:clamp(2rem,5vw,3.5rem);font-weight:800;line-height:1.1;margin-bottom:1rem;}
+.hero h1 span{color:var(--accent);}
+.hero p{color:var(--muted);font-size:1rem;max-width:500px;margin:0 auto 2rem;font-family:var(--font-mono);}
+.hero-badges{display:flex;gap:.6rem;justify-content:center;flex-wrap:wrap;margin-bottom:2.5rem;}
+.badge{background:var(--card);border:1px solid var(--border);padding:.3rem .8rem;border-radius:20px;font-size:.75rem;color:var(--muted);font-family:var(--font-mono);}
+.badge.active{border-color:var(--accent);color:var(--accent);}
+
+/* MAIN LAYOUT */
+.app{display:grid;grid-template-columns:260px 1fr;gap:0;min-height:calc(100vh - 64px);}
+.sidebar{background:var(--surface);border-right:1px solid var(--border);padding:1.5rem 0;position:sticky;top:64px;height:calc(100vh - 64px);overflow-y:auto;}
+.sidebar-title{font-size:.7rem;font-weight:700;color:var(--muted);letter-spacing:2px;padding:0 1.5rem;margin-bottom:.8rem;margin-top:.5rem;}
+.calc-item{display:flex;align-items:center;gap:.75rem;padding:.65rem 1.5rem;cursor:pointer;transition:.2s;border-left:3px solid transparent;font-size:.88rem;color:var(--muted);}
+.calc-item:hover{background:var(--card);color:var(--text);}
+.calc-item.active{background:rgba(0,212,255,.08);border-left-color:var(--accent);color:var(--accent);}
+.calc-icon{font-size:1.1rem;width:24px;text-align:center;}
+.divider{height:1px;background:var(--border);margin:.8rem 1.5rem;}
+
+/* CONTENT */
+.content{padding:2rem;overflow-y:auto;}
+.calc-panel{display:none;}
+.calc-panel.active{display:block;}
+
+.calc-header{margin-bottom:2rem;}
+.calc-header h2{font-size:1.6rem;font-weight:800;margin-bottom:.4rem;}
+.calc-header p{color:var(--muted);font-family:var(--font-mono);font-size:.83rem;}
+.standard-tag{display:inline-block;background:rgba(124,58,237,.15);border:1px solid rgba(124,58,237,.4);color:#a78bfa;padding:.2rem .6rem;border-radius:4px;font-size:.72rem;font-family:var(--font-mono);margin-top:.5rem;}
+
+/* FORM */
+.calc-form{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:1.5rem;margin-bottom:1.5rem;}
+.form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1rem;}
+.form-group{display:flex;flex-direction:column;gap:.4rem;}
+.form-group label{font-size:.78rem;font-weight:700;color:var(--muted);letter-spacing:.5px;}
+.form-group input,.form-group select{background:var(--surface);border:1px solid var(--border);color:var(--text);padding:.6rem .9rem;border-radius:8px;font-family:var(--font-mono);font-size:.88rem;outline:none;transition:.2s;}
+.form-group input:focus,.form-group select:focus{border-color:var(--accent);}
+.form-group select option{background:var(--surface);}
+
+.calc-actions{display:flex;gap:.8rem;margin-top:1.2rem;flex-wrap:wrap;}
+.btn-calc{background:var(--accent);color:var(--bg);padding:.6rem 1.6rem;border-radius:8px;font-weight:700;font-size:.88rem;border:none;cursor:pointer;font-family:var(--font-head);transition:.2s;letter-spacing:.3px;}
+.btn-calc:hover{opacity:.85;transform:translateY(-1px);}
+.btn-reset{background:transparent;color:var(--muted);padding:.6rem 1.2rem;border-radius:8px;font-weight:600;font-size:.88rem;border:1px solid var(--border);cursor:pointer;font-family:var(--font-head);transition:.2s;}
+.btn-reset:hover{border-color:var(--text);color:var(--text);}
+.btn-pdf{background:rgba(0,230,118,.1);color:var(--green);padding:.6rem 1.2rem;border-radius:8px;font-weight:600;font-size:.88rem;border:1px solid rgba(0,230,118,.3);cursor:pointer;font-family:var(--font-head);transition:.2s;}
+.btn-pdf:hover{background:rgba(0,230,118,.2);}
+
+/* RESULTS */
+.result-box{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:1.5rem;display:none;}
+.result-box.show{display:block;}
+.result-title{font-size:.75rem;font-weight:700;color:var(--muted);letter-spacing:2px;margin-bottom:1rem;}
+.results-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:1rem;}
+.result-item{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:1rem;}
+.result-label{font-size:.72rem;color:var(--muted);margin-bottom:.3rem;font-family:var(--font-mono);}
+.result-value{font-size:1.3rem;font-weight:800;color:var(--accent);font-family:var(--font-mono);}
+.result-value.ok{color:var(--green);}
+.result-value.warn{color:var(--orange);}
+.result-value.fail{color:var(--red);}
+.result-unit{font-size:.7rem;color:var(--muted);}
+.result-note{margin-top:1rem;padding:1rem;background:rgba(0,212,255,.05);border-left:3px solid var(--accent);border-radius:4px;font-size:.82rem;color:var(--muted);font-family:var(--font-mono);}
+
+/* HISTORY */
+.history-section{margin-top:2rem;}
+.history-title{font-size:.75rem;font-weight:700;color:var(--muted);letter-spacing:2px;margin-bottom:.8rem;}
+.history-list{display:flex;flex-direction:column;gap:.5rem;max-height:200px;overflow-y:auto;}
+.history-item{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:.7rem 1rem;font-size:.8rem;color:var(--muted);font-family:var(--font-mono);display:flex;justify-content:space-between;}
+.history-item span{color:var(--accent);}
+
+/* HOME */
+.home-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:1rem;margin-top:1rem;}
+.home-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:1.3rem;cursor:pointer;transition:.2s;text-decoration:none;color:var(--text);}
+.home-card:hover{border-color:var(--accent);transform:translateY(-2px);background:rgba(0,212,255,.05);}
+.home-card-icon{font-size:1.8rem;margin-bottom:.7rem;}
+.home-card-name{font-weight:700;font-size:.9rem;margin-bottom:.3rem;}
+.home-card-desc{font-size:.75rem;color:var(--muted);font-family:var(--font-mono);}
+
+/* LOGIN MODAL */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);backdrop-filter:blur(4px);z-index:1000;display:none;align-items:center;justify-content:center;}
+.modal-overlay.show{display:flex;}
+.modal{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:2rem;width:380px;max-width:90vw;}
+.modal h3{font-size:1.4rem;font-weight:800;margin-bottom.5rem;margin-bottom:.5rem;}
+.modal p{color:var(--muted);font-size:.83rem;margin-bottom:1.5rem;font-family:var(--font-mono);}
+.modal-input{width:100%;background:var(--surface);border:1px solid var(--border);color:var(--text);padding:.7rem 1rem;border-radius:8px;font-family:var(--font-mono);font-size:.88rem;outline:none;margin-bottom:.8rem;transition:.2s;}
+.modal-input:focus{border-color:var(--accent);}
+.modal-actions{display:flex;gap:.8rem;margin-top:.5rem;}
+.btn-modal{flex:1;padding:.65rem;border-radius:8px;font-weight:700;font-size:.88rem;cursor:pointer;font-family:var(--font-head);border:none;transition:.2s;}
+.btn-modal.primary{background:var(--accent);color:var(--bg);}
+.btn-modal.secondary{background:transparent;color:var(--muted);border:1px solid var(--border);}
+.btn-modal:hover{opacity:.85;}
+.modal-close{float:right;background:none;border:none;color:var(--muted);font-size:1.2rem;cursor:pointer;margin-top:-1rem;}
+.user-status{font-size:.8rem;font-family:var(--font-mono);color:var(--green);}
+
+/* RESPONSIVE */
+@media(max-width:768px){
+  .app{grid-template-columns:1fr;}
+  .sidebar{position:fixed;left:-260px;top:64px;height:calc(100vh - 64px);z-index:50;transition:.3s;width:260px;}
+  .sidebar.open{left:0;}
+  .menu-toggle{display:flex!important;}
+  .hero{padding:2rem 1rem 1rem;}
+  .content{padding:1rem;}
+}
+.menu-toggle{display:none;background:none;border:none;color:var(--text);font-size:1.3rem;cursor:pointer;padding:.3rem;}
+.overlay-bg{display:none;position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.5);}
+.overlay-bg.show{display:block;}
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div style="display:flex;align-items:center;gap:1rem;">
+    <button class="menu-toggle" onclick="toggleSidebar()">☰</button>
+    <div class="logo">Elec<span>Calc</span></div>
+  </div>
+  <div class="nav-links">
+    <a href="#" onclick="showPanel('home')">Home</a>
+    <a href="#">About</a>
+    <a href="#">FAQ</a>
+    <span id="userStatus" class="user-status" style="display:none"></span>
+    <button class="btn-login" id="loginBtn" onclick="showLogin()">Log In</button>
+  </div>
+</nav>
+
+<div class="overlay-bg" id="overlayBg" onclick="toggleSidebar()"></div>
+
+<!-- MAIN APP -->
+<div class="app">
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-title">FEATURED</div>
+    <div class="calc-item active" onclick="showPanel('cable')"><span class="calc-icon">🔌</span> Cable Sizing</div>
+    <div class="calc-item" onclick="showPanel('maxdemand')"><span class="calc-icon">📊</span> Maximum Demand</div>
+    <div class="calc-item" onclick="showPanel('arcflash')"><span class="calc-icon">⚡</span> Arc Flash</div>
+    <div class="calc-item" onclick="showPanel('voltrise')"><span class="calc-icon">📈</span> Voltage Rise</div>
+    <div class="divider"></div>
+    <div class="sidebar-title">CALCULATORS</div>
+    <div class="calc-item" onclick="showPanel('voltdrop')"><span class="calc-icon">📉</span> Voltage Drop</div>
+    <div class="calc-item" onclick="showPanel('motorcurrent')"><span class="calc-icon">🔄</span> Motor Current</div>
+    <div class="calc-item" onclick="showPanel('motorspeed')"><span class="calc-icon">🌀</span> Motor Speed</div>
+    <div class="calc-item" onclick="showPanel('motortorque')"><span class="calc-icon">⚙️</span> Motor Torque</div>
+    <div class="calc-item" onclick="showPanel('transformer')"><span class="calc-icon">🔁</span> Transformer Current</div>
+    <div class="calc-item" onclick="showPanel('transfault')"><span class="calc-icon">💥</span> Transformer Fault</div>
+    <div class="calc-item" onclick="showPanel('gencurrent')"><span class="calc-icon">🏭</span> Generator Current</div>
+    <div class="calc-item" onclick="showPanel('genfault')"><span class="calc-icon">⚠️</span> Generator Fault</div>
+    <div class="calc-item" onclick="showPanel('battery')"><span class="calc-icon">🔋</span> Battery Size</div>
+    <div class="calc-item" onclick="showPanel('fullload')"><span class="calc-icon">⚡</span> Full Load Current</div>
+    <div class="calc-item" onclick="showPanel('threephase')"><span class="calc-icon">🔺</span> Three Phase Power</div>
+    <div class="divider"></div>
+    <div class="sidebar-title">ACCOUNT</div>
+    <div class="calc-item" onclick="showPanel('history')"><span class="calc-icon">📋</span> Saved History</div>
+  </aside>
+
+  <!-- CONTENT -->
+  <main class="content" id="mainContent">
+
+    <!-- HOME -->
+    <div class="calc-panel active" id="panel-home">
+      <div class="calc-header">
+        <h2>⚡ Electrical Design <span style="color:var(--accent)">Calculators</span></h2>
+        <p style="font-family:var(--font-mono);color:var(--muted);font-size:.85rem;margin-top:.5rem;">Professional tools based on IS, IEC & IEEE standards. Built for Indian electrical engineers.</p>
+      </div>
+      <div class="home-grid">
+        <div class="home-card" onclick="showPanel('cable')"><div class="home-card-icon">🔌</div><div class="home-card-name">Cable Sizing</div><div class="home-card-desc">IS 1554 / IS 7098</div></div>
+        <div class="home-card" onclick="showPanel('voltdrop')"><div class="home-card-icon">📉</div><div class="home-card-name">Voltage Drop</div><div class="home-card-desc">IS 732</div></div>
+        <div class="home-card" onclick="showPanel('voltrise')"><div class="home-card-icon">📈</div><div class="home-card-name">Voltage Rise</div><div class="home-card-desc">IS 732</div></div>
+        <div class="home-card" onclick="showPanel('motorcurrent')"><div class="home-card-icon">🔄</div><div class="home-card-name">Motor Current</div><div class="home-card-desc">IS 325</div></div>
+        <div class="home-card" onclick="showPanel('motorspeed')"><div class="home-card-icon">🌀</div><div class="home-card-name">Motor Speed</div><div class="home-card-desc">RPM Calculator</div></div>
+        <div class="home-card" onclick="showPanel('motortorque')"><div class="home-card-icon">⚙️</div><div class="home-card-name">Motor Torque</div><div class="home-card-desc">Nm Calculator</div></div>
+        <div class="home-card" onclick="showPanel('transformer')"><div class="home-card-icon">🔁</div><div class="home-card-name">Transformer Current</div><div class="home-card-desc">IS 2026</div></div>
+        <div class="home-card" onclick="showPanel('transfault')"><div class="home-card-icon">💥</div><div class="home-card-name">Transformer Fault</div><div class="home-card-desc">Short Circuit kA</div></div>
+        <div class="home-card" onclick="showPanel('gencurrent')"><div class="home-card-icon">🏭</div><div class="home-card-name">Generator Current</div><div class="home-card-desc">Load Current</div></div>
+        <div class="home-card" onclick="showPanel('genfault')"><div class="home-card-icon">⚠️</div><div class="home-card-name">Generator Fault</div><div class="home-card-desc">Fault Current</div></div>
+        <div class="home-card" onclick="showPanel('battery')"><div class="home-card-icon">🔋</div><div class="home-card-name">Battery Size</div><div class="home-card-desc">Ah / kWh</div></div>
+        <div class="home-card" onclick="showPanel('fullload')"><div class="home-card-icon">⚡</div><div class="home-card-name">Full Load Current</div><div class="home-card-desc">FLC Calculator</div></div>
+        <div class="home-card" onclick="showPanel('threephase')"><div class="home-card-icon">🔺</div><div class="home-card-name">Three Phase Power</div><div class="home-card-desc">kW / kVA / kVAR</div></div>
+        <div class="home-card" onclick="showPanel('arcflash')"><div class="home-card-icon">⚡</div><div class="home-card-name">Arc Flash</div><div class="home-card-desc">IEEE 1584</div></div>
+        <div class="home-card" onclick="showPanel('maxdemand')"><div class="home-card-icon">📊</div><div class="home-card-name">Maximum Demand</div><div class="home-card-desc">Diversity Factor</div></div>
+      </div>
+    </div>
+
+    <!-- 1. CABLE SIZING -->
+    <div class="calc-panel" id="panel-cable">
+      <div class="calc-header">
+        <h2>🔌 Cable Sizing Calculator</h2>
+        <p>Calculate minimum cable cross-section area based on load current and derating factors.</p>
+        <span class="standard-tag">IS 1554 / IS 7098 / IEC 60364</span>
+      </div>
+      <div class="calc-form">
+        <div class="form-grid">
+          <div class="form-group"><label>LOAD CURRENT (A)</label><input type="number" id="cs_current" placeholder="e.g. 50" value="50"/></div>
+          <div class="form-group"><label>VOLTAGE (V)</label><select id="cs_voltage"><option value="415">415V (3-Phase)</option><option value="240">240V (1-Phase)</option><option value="11000">11kV</option><option value="33000">33kV</option></select></div>
+          <div class="form-group"><label>CABLE MATERIAL</label><select id="cs_material"><option value="copper">Copper</option><option value="aluminium">Aluminium</option></select></div>
+          <div class="form-group"><label>INSTALLATION METHOD</label><select id="cs_install"><option value="conduit">In Conduit / Duct</option><option value="tray">On Cable Tray</option><option value="direct">Direct Buried</option><option value="air">In Open Air</option></select></div>
+          <div class="form-group"><label>AMBIENT TEMP (°C)</label><input type="number" id="cs_temp" placeholder="40" value="40"/></div>
+          <div class="form-group"><label>NO. OF CABLES IN GROUP</label><input type="number" id="cs_grouping" placeholder="1" value="1"/></div>
+        </div>
+        <div class="calc-actions">
+          <button class="btn-calc" onclick="calcCableSizing()">Calculate</button>
+          <button class="btn-reset" onclick="resetForm('cable')">Reset</button>
+          <button class="btn-pdf" onclick="downloadPDF('Cable Sizing')">⬇ PDF Report</button>
+        </div>
+      </div>
+      <div class="result-box" id="result-cable">
+        <div class="result-title">CALCULATION RESULTS</div>
+        <div class="results-grid" id="result-cable-grid"></div>
+        <div class="result-note" id="result-cable-note"></div>
+      </div>
+      <div class="history-section"><div class="history-title">RECENT CALCULATIONS</div><div class="history-list" id="hist-cable"></div></div>
+    </div>
+
+    <!-- 2. VOLTAGE DROP -->
+    <div class="calc-panel" id="panel-voltdrop">
+      <div class="calc-header">
+        <h2>📉 Voltage Drop Calculator</h2>
+        <p>Calculate voltage drop across a cable run. Max allowed: 5% for LT systems (IS 732).</p>
+        <span class="standard-tag">IS 732 / NBC 2016</span>
+      </div>
+      <div class="calc-form">
+        <div class="form-grid">
+          <div class="form-group"><label>SYSTEM VOLTAGE (V)</label><select id="vd_voltage"><option value="415">415V (3-Phase)</option><option value="240">240V (1-Phase)</option></select></div>
+          <div class="form-group"><label>LOAD CURRENT (A)</label><input type="number" id="vd_current" placeholder="30" value="30"/></div>
+          <div class="form-group"><label>CABLE LENGTH (m)</label><input type="number" id="vd_length" placeholder="50" value="50"/></div>
+          <div class="form-group"><label>CABLE SIZE (mm²)</label><select id="vd_size"><option value="1.5">1.5</option><option value="2.5">2.5</option><option value="4">4</option><option value="6">6</option><option value="10">10</option><option value="16">16</option><option value="25">25</option><option value="35">35</option><option value="50">50</option><option value="70">70</option><option value="95">95</option><option value="120">120</option><option value="150">150</option><option value="185">185</option><option value="240">240</option></select></div>
+          <div class="form-group"><label>CABLE MATERIAL</label><select id="vd_material"><option value="copper">Copper</option><option value="aluminium">Aluminium</option></select></div>
+          <div class="form-group"><label>POWER FACTOR</label><input type="number" id="vd_pf" placeholder="0.85" value="0.85" step="0.01" min="0.1" max="1"/></div>
+        </div>
+        <div class="calc-actions">
+          <button class="btn-calc" onclick="calcVoltageDrop()">Calculate</button>
+          <button class="btn-reset" onclick="resetForm('voltdrop')">Reset</button>
+          <button class="btn-pdf" onclick="downloadPDF('Voltage Drop')">⬇ PDF Report</button>
+        </div>
+      </div>
+      <div class="result-box" id="result-voltdrop">
+        <div class="result-title">CALCULATION RESULTS</div>
+        <div class="results-grid" id="result-voltdrop-grid"></div>
+        <div class="result-note" id="result-voltdrop-note"></div>
+      </div>
+    </div>
+
+    <!-- 3. VOLTAGE RISE -->
+    <div class="calc-panel" id="panel-voltrise">
+      <div class="calc-header">
+        <h2>📈 Voltage Rise Calculator</h2>
+        <p>Calculate voltage rise due to capacitor or DG injection on LT feeders.</p>
+        <span class="standard-tag">IS 732</span>
+      </div>
+      <div class="calc-form">
+        <div class="form-grid">
+          <div class="form-group"><label>SYSTEM VOLTAGE (V)</label><select id="vr_voltage"><option value="415">415V (3-Phase)</option><option value="240">240V (1-Phase)</option></select></div>
+          <div class="form-group"><label>INJECTED CURRENT (A)</label><input type="number" id="vr_current" placeholder="20" value="20"/></div>
+          <div class="form-group"><label>CABLE LENGTH (m)</label><input type="number" id="vr_length" placeholder="100" value="100"/></div>
+          <div class="form-group"><label>CABLE SIZE (mm²)</label><select id="vr_size"><option value="1.5">1.5</option><option value="2.5">2.5</option><option value="4">4</option><option value="6">6</option><option value="10">10</option><option value="16">16</option><option value="25">25</option><option value="35">35</option><option value="50">50</option><option value="70">70</option><option value="95">95</option><option value="120">120</option></select></div>
+          <div class="form-group"><label>CABLE MATERIAL</label><select id="vr_material"><option value="copper">Copper</option><option value="aluminium">Aluminium</option></select></div>
+          <div class="form-group"><label>POWER FACTOR</label><input type="number" id="vr_pf" placeholder="0.9" value="0.9" step="0.01"/></div>
+        </div>
+        <div class="calc-actions">
+          <button class="btn-calc" onclick="calcVoltageRise()">Calculate</button>
+          <button class="btn-reset" onclick="resetForm('voltrise')">Reset</button>
+          <button class="btn-pdf" onclick="downloadPDF('Voltage Rise')">⬇ PDF Report</button>
+        </div>
+      </div>
+      <div class="result-box" id="result-voltrise">
+        <div class="result-title">CALCULATION RESULTS</div>
+        <div class="results-grid" id="result-voltrise-grid"></div>
+        <div class="result-note" id="result-voltrise-note"></div>
+      </div>
+    </div>
+
+    <!-- 4. MOTOR CURRENT -->
+    <div class="calc-panel" id="panel-motorcurrent">
+      <div class="calc-header">
+        <h2>🔄 Motor Current Calculator</h2>
+        <p>Calculate full load current, starting current and protection settings for AC motors.</p>
+        <span class="standard-tag">IS 325 / IEC 60034</span>
+      </div>
+      <div class="calc-form">
+        <div class="form-grid">
+          <div class="form-group"><label>MOTOR POWER (kW)</label><input type="number" id="mc_power" placeholder="11" value="11"/></div>
+          <div class="form-group"><label>VOLTAGE (V)</label><select id="mc_voltage"><option value="415">415V (3-Phase)</option><option value="240">240V (1-Phase)</option><option value="11000">11kV</option></select></div>
+          <div class="form-group"><label>POWER FACTOR</label><input type="number" id="mc_pf" placeholder="0.85" value="0.85" step="0.01"/></div>
+          <div class="form-group"><label>EFFICIENCY (%)</label><input type="number" id="mc_eff" placeholder="92" value="92"/></div>
+          <div class="form-group"><label>STARTING METHOD</label><select id="mc_start"><option value="dol">DOL Starter</option><option value="star_delta">Star Delta</option><option value="vfd">VFD / Soft Starter</option><option value="auto">Auto Transformer</option></select></div>
+          <div class="form-group"><label>SERVICE FACTOR</label><input type="number" id="mc_sf" placeholder="1.0" value="1.0" step="0.05"/></div>
+        </div>
+        <div class="calc-actions">
+          <button class="btn-calc" onclick="calcMotorCurrent()">Calculate</button>
+          <button class="btn-reset" onclick="resetForm('motorcurrent')">Reset</button>
+          <button class="btn-pdf" onclick="downloadPDF('Motor Current')">⬇ PDF Report</button>
+        </div>
+      </div>
+      <div class="result-box" id="result-motorcurrent">
+        <div class="result-title">CALCULATION RESULTS</div>
+        <div class="results-grid" id="result-motorcurrent-grid"></div>
+        <div class="result-note" id="result-motorcurrent-note"></div>
+      </div>
+    </div>
+
+    <!-- 5. MOTOR SPEED -->
+    <div class="calc-panel" id="panel-motorspeed">
+      <div class="calc-header">
+        <h2>🌀 Motor Speed Calculator</h2>
+        <p>Calculate synchronous speed, slip and actual rotor speed of AC induction motors.</p>
+        <span class="standard-tag">IS 325</span>
+      </div>
+      <div class="calc-form">
+        <div class="form-grid">
+          <div class="form-group"><label>SUPPLY FREQUENCY (Hz)</label><select id="ms_freq"><option value="50">50 Hz (India)</option><option value="60">60 Hz</option></select></div>
+          <div class="form-group"><label>NUMBER OF POLES</label><select id="ms_poles"><option value="2">2 Pole</option><option value="4">4 Pole</option><option value="6">6 Pole</option><option value="8">8 Pole</option><option value="10">10 Pole</option><option value="12">12 Pole</option></select></div>
+          <div class="form-group"><label>SLIP (%)</label><input type="number" id="ms_slip" placeholder="3" value="3" step="0.1"/></div>
+        </div>
+        <div class="calc-actions">
+          <button class="btn-calc" onclick="calcMotorSpeed()">Calculate</button>
+          <button class="btn-reset" onclick="resetForm('motorspeed')">Reset</button>
+          <button class="btn-pdf" onclick="downloadPDF('Motor Speed')">⬇ PDF Report</button>
+        </div>
+      </div>
+      <div class="result-box" id="result-motorspeed">
+        <div class="result-title">CALCULATION RESULTS</div>
+        <div class="results-grid" id="result-motorspeed-grid"></div>
+        <div class="result-note" id="result-motorspeed-note"></div>
+      </div>
+    </div>
+
+    <!-- 6. MOTOR TORQUE -->
+    <div class="calc-panel" id="panel-motortorque">
+      <div class="calc-header">
+        <h2>⚙️ Motor Torque Calculator</h2>
+        <p>Calculate rated torque, starting torque and torque at any operating point.</p>
+        <span class="standard-tag">IS 325 / IEC 60034</span>
+      </div>
+      <div class="calc-form">
+        <div class="form-grid">
+          <div class="form-group"><label>MOTOR POWER (kW)</label><input type="number" id="mt_power" placeholder="15" value="15"/></div>
+          <div class="form-group"><label>RATED SPEED (RPM)</label><input type="number" id="mt_speed" placeholder="1450" value="1450"/></div>
+          <div class="form-group"><label>STARTING TORQUE (%)</label><input type="number" id="mt_start_torque" placeholder="150" value="150"/></div>
+          <div class="form-group"><label>PULL-OUT TORQUE (%)</label><input type="number" id="mt_pullout" placeholder="250" value="250"/></div>
+        </div>
+        <div class="calc-actions">
+          <button class="btn-calc" onclick="calcMotorTorque()">Calculate</button>
+          <button class="btn-reset" onclick="resetForm('motortorque')">Reset</button>
+          <button class="btn-pdf" onclick="downloadPDF('Motor Torque')">⬇ PDF Report</button>
+        </div>
+      </div>
+      <div class="result-box" id="result-motortorque">
+        <div class="result-title">CALCULATION RESULTS</div>
+        <div class="results-grid" id="result-motortorque-grid"></div>
+        <div class="result-note" id="result-motortorque-note"></div>
+      </div>
+    </div>
+
+    <!-- 7. TRANSFORMER CURRENT -->
+    <div class="calc-panel" id="panel-transformer">
+      <div class="calc-header">
+        <h2>🔁 Transformer Current Calculator</h2>
+        <p>Calculate primary and secondary full load current of power transformers.</p>
+        <span class="standard-tag">IS 2026 / IEC 60076</span>
+      </div>
+      <div class="calc-form">
+        <div class="form-grid">
+          <div class="form-group"><label>TRANSFORMER RATING (kVA)</label><input type="number" id="tr_kva" placeholder="250" value="250"/></div>
+          <div class="form-group"><label>PRIMARY VOLTAGE (V)</label><input type="number" id="tr_vpri" placeholder="11000" value="11000"/></div>
+          <div class="form-group"><label>SECONDARY VOLTAGE (V)</label><input type="number" id="tr_vsec" placeholder="415" value="415"/></div>
+          <div class="form-group"><label>PHASES</label><select id="tr_phase"><option value="3">3-Phase</option><option value="1">1-Phase</option></select></div>
+          <div class="form-group"><label>EFFICIENCY (%)</label><input type="number" id="tr_eff" placeholder="98.5" value="98.5"/></div>
+        </div>
+        <div class="calc-actions">
+          <button class="btn-calc" onclick="calcTransformer()">Calculate</button>
+          <button class="btn-reset" onclick="resetForm('transformer')">Reset</button>
+          <button class="btn-pdf" onclick="downloadPDF('Transformer Current')">⬇ PDF Report</button>
+        </div>
+      </div>
+      <div class="result-box" id="result-transformer">
+        <div class="result-title">CALCULATION RESULTS</div>
+        <div class="results-grid" id="result-transformer-grid"></div>
+        <div class="result-note" id="result-transformer-note"></div>
+      </div>
+    </div>
+
+    <!-- 8. TRANSFORMER FAULT -->
+    <div class="calc-panel" id="panel-transfault">
+      <div class="calc-header">
+        <h2>💥 Transformer Fault Current Calculator</h2>
+        <p>Calculate maximum short circuit fault current at transformer secondary terminals.</p>
+        <span class="standard-tag">IS 2026 / IEC 60909</span>
+      </div>
+      <div class="calc-form">
+        <div class="form-grid">
+          <div class="form-group"><label>TRANSFORMER RATING (kVA)</label><input type="number" id="tf_kva" placeholder="500" value="500"/></div>
+          <div class="form-group"><label>SECONDARY VOLTAGE (V)</label><input type="number" id="tf_vsec" placeholder="415" value="415"/></div>
+          <div class="form-group"><label>IMPEDANCE % (Vz)</label><input type="number" id="tf_imp" placeholder="5" value="5" step="0.1"/></div>
+          <div class="form-group"><label>PHASES</label><select id="tf_phase"><option value="3">3-Phase</option><option value="1">1-Phase</option></select></div>
+        </div>
+        <div class="calc-actions">
+          <button class="btn-calc" onclick="calcTransFault()">Calculate</button>
+          <button class="btn-reset" onclick="resetForm('transfault')">Reset</button>
+          <button class="btn-pdf" onclick="downloadPDF('Transformer Fault Current')">⬇ PDF Report</button>
+        </div>
+      </div>
+      <div class="result-box" id="result-transfault">
+        <div class="result-title">CALCULATION RESULTS</div>
+        <div class="results-grid" id="result-transfault-grid"></div>
+        <div class="result-note" id="result-transfault-note"></div>
+      </div>
+    </div>
+
+    <!-- 9. GENERATOR CURRENT -->
+    <div class="calc-panel" id="panel-gencurrent">
+      <div class="calc-header">
+        <h2>🏭 Generator Load Current Calculator</h2>
+        <p>Calculate full load current for alternators and diesel generator sets.</p>
+        <span class="standard-tag">IS 4722 / IEC 60034</span>
+      </div>
+      <div class="calc-form">
+        <div class="form-grid">
+          <div class="form-group"><label>GENERATOR RATING (kVA)</label><input type="number" id="gc_kva" placeholder="125" value="125"/></div>
+          <div class="form-group"><label>VOLTAGE (V)</label><select id="gc_voltage"><option value="415">415V (3-Phase)</option><option value="240">240V (1-Phase)</option><option value="11000">11kV</option></select></div>
+          <div class="form-group"><label>POWER FACTOR</label><input type="number" id="gc_pf" placeholder="0.8" value="0.8" step="0.01"/></div>
+          <div class="form-group"><label>PHASES</label><select id="gc_phase"><option value="3">3-Phase</option><option value="1">1-Phase</option></select></div>
+        </div>
+        <div class="calc-actions">
+          <button class="btn-calc" onclick="calcGenCurrent()">Calculate</button>
+          <button class="btn-reset" onclick="resetForm('gencurrent')">Reset</button>
+          <button class="btn-pdf" onclick="downloadPDF('Generator Current')">⬇ PDF Report</button>
+        </div>
+      </div>
+      <div class="result-box" id="result-gencurrent">
+        <div class="result-title">CALCULATION RESULTS</div>
+        <div class="results-grid" id="result-gencurrent-grid"></div>
+        <div class="result-note" id="result-gencurrent-note"></div>
+      </div>
+    </div>
+
+    <!-- 10. GENERATOR FAULT -->
+    <div class="calc-panel" id="panel-genfault">
+      <div class="calc-header">
+        <h2>⚠️ Generator Fault Current Calculator</h2>
+        <p>Calculate sub-transient, transient and steady-state fault currents for generators.</p>
+        <span class="standard-tag">IEC 60909 / IEEE 551</span>
+      </div>
+      <div class="calc-form">
+        <div class="form-grid">
+          <div class="form-group"><label>GENERATOR RATING (kVA)</label><input type="number" id="gf_kva" placeholder="500" value="500"/></div>
+          <div class="form-group"><label>TERMINAL VOLTAGE (V)</label><select id="gf_voltage"><option value="415">415V</option><option value="11000">11kV</option></select></div>
+          <div class="form-group"><label>SUB-TRANSIENT Xd'' (%)</label><input type="number" id="gf_xd" placeholder="12" value="12" step="0.1"/></div>
+          <div class="form-group"><label>TRANSIENT Xd' (%)</label><input type="number" id="gf_xdp" placeholder="20" value="20" step="0.1"/></div>
+          <div class="form-group"><label>SYNCHRONOUS Xd (%)</label><input type="number" id="gf_xds" placeholder="150" value="150" step="1"/></div>
+        </div>
+        <div class="calc-actions">
+          <button class="btn-calc" onclick="calcGenFault()">Calculate</button>
+          <button class="btn-reset" onclick="resetForm('genfault')">Reset</button>
+          <button class="btn-pdf" onclick="downloadPDF('Generator Fault Current')">⬇ PDF Report</button>
+        </div>
+      </div>
+      <div class="result-box" id="result-genfault">
+        <div class="result-title">CALCULATION RESULTS</div>
+        <div class="results-grid" id="result-genfault-grid"></div>
+        <div class="result-note" id="result-genfault-note"></div>
+      </div>
+    </div>
+
+    <!-- 11. BATTERY SIZE -->
+    <div class="calc-panel" id="panel-battery">
+      <div class="calc-header">
+        <h2>🔋 Battery Size Calculator</h2>
+        <p>Calculate required battery Ah capacity for UPS, solar and emergency systems.</p>
+        <span class="standard-tag">IEEE 485 / IS 1651</span>
+      </div>
+      <div class="calc-form">
+        <div class="form-grid">
+          <div class="form-group"><label>DC LOAD (W)</label><input type="number" id="bat_load" placeholder="500" value="500"/></div>
+          <div class="form-group"><label>BACKUP TIME (Hours)</label><input type="number" id="bat_hours" placeholder="2" value="2" step="0.5"/></div>
+          <div class="form-group"><label>SYSTEM VOLTAGE (V)</label><select id="bat_voltage"><option value="12">12V</option><option value="24">24V</option><option value="48">48V</option><option value="110">110V DC</option><option value="220">220V DC</option></select></div>
+          <div class="form-group"><label>DEPTH OF DISCHARGE (%)</label><input type="number" id="bat_dod" placeholder="80" value="80"/></div>
+          <div class="form-group"><label>BATTERY EFFICIENCY (%)</label><input type="number" id="bat_eff" placeholder="85" value="85"/></div>
+          <div class="form-group"><label>TEMPERATURE FACTOR</label><input type="number" id="bat_temp" placeholder="1.0" value="1.0" step="0.05"/></div>
+        </div>
+        <div class="calc-actions">
+          <button class="btn-calc" onclick="calcBattery()">Calculate</button>
+          <button class="btn-reset" onclick="resetForm('battery')">Reset</button>
+          <button class="btn-pdf" onclick="downloadPDF('Battery Size')">⬇ PDF Report</button>
+        </div>
+      </div>
+      <div class="result-box" id="result-battery">
+        <div class="result-title">CALCULATION RESULTS</div>
+        <div class="results-grid" id="result-battery-grid"></div>
+        <div class="result-note" id="result-battery-note"></div>
+      </div>
+    </div>
+
+    <!-- 12. FULL LOAD CURRENT -->
+    <div class="calc-panel" id="panel-fullload">
+      <div class="calc-header">
+        <h2>⚡ Full Load Current Calculator</h2>
+        <p>Calculate full load current for any electrical load (kW or kVA based).</p>
+        <span class="standard-tag">IS 732 / NEC</span>
+      </div>
+      <div class="calc-form">
+        <div class="form-grid">
+          <div class="form-group"><label>INPUT TYPE</label><select id="fl_type"><option value="kw">kW (Active Power)</option><option value="kva">kVA (Apparent Power)</option></select></div>
+          <div class="form-group"><label>POWER VALUE</label><input type="number" id="fl_power" placeholder="50" value="50"/></div>
+          <div class="form-group"><label>VOLTAGE (V)</label><select id="fl_voltage"><option value="415">415V (3-Phase)</option><option value="240">240V (1-Phase)</option><option value="11000">11kV</option><option value="33000">33kV</option></select></div>
+          <div class="form-group"><label>POWER FACTOR</label><input type="number" id="fl_pf" placeholder="0.85" value="0.85" step="0.01"/></div>
+          <div class="form-group"><label>PHASES</label><select id="fl_phase"><option value="3">3-Phase</option><option value="1">1-Phase</option></select></div>
+        </div>
+        <div class="calc-actions">
+          <button class="btn-calc" onclick="calcFullLoad()">Calculate</button>
+          <button class="btn-reset" onclick="resetForm('fullload')">Reset</button>
+          <button class="btn-pdf" onclick="downloadPDF('Full Load Current')">⬇ PDF Report</button>
+        </div>
+      </div>
+      <div class="result-box" id="result-fullload">
+        <div class="result-title">CALCULATION RESULTS</div>
+        <div class="results-grid" id="result-fullload-grid"></div>
+        <div class="result-note" id="result-fullload-note"></div>
+      </div>
+    </div>
+
+    <!-- 13. THREE PHASE POWER -->
+    <div class="calc-panel" id="panel-threephase">
+      <div class="calc-header">
+        <h2>🔺 Three Phase Power Calculator</h2>
+        <p>Calculate kW, kVA, kVAR, current and power factor for 3-phase systems.</p>
+        <span class="standard-tag">IS 732</span>
+      </div>
+      <div class="calc-form">
+        <div class="form-grid">
+          <div class="form-group"><label>VOLTAGE (V L-L)</label><input type="number" id="tp_voltage" placeholder="415" value="415"/></div>
+          <div class="form-group"><label>CURRENT (A)</label><input type="number" id="tp_current" placeholder="100" value="100"/></div>
+          <div class="form-group"><label>POWER FACTOR</label><input type="number" id="tp_pf" placeholder="0.85" value="0.85" step="0.01" min="0.1" max="1"/></div>
+        </div>
+        <div class="calc-actions">
+          <button class="btn-calc" onclick="calcThreePhase()">Calculate</button>
+          <button class="btn-reset" onclick="resetForm('threephase')">Reset</button>
+          <button class="btn-pdf" onclick="downloadPDF('Three Phase Power')">⬇ PDF Report</button>
+        </div>
+      </div>
+      <div class="result-box" id="result-threephase">
+        <div class="result-title">CALCULATION RESULTS</div>
+        <div class="results-grid" id="result-threephase-grid"></div>
+        <div class="result-note" id="result-threephase-note"></div>
+      </div>
+    </div>
+
+    <!-- 14. ARC FLASH -->
+    <div class="calc-panel" id="panel-arcflash">
+      <div class="calc-header">
+        <h2>⚡ Arc Flash Calculator</h2>
+        <p>Estimate incident energy and arc flash boundary for electrical safety assessment.</p>
+        <span class="standard-tag">IEEE 1584-2018 / NFPA 70E</span>
+      </div>
+      <div class="calc-form">
+        <div class="form-grid">
+          <div class="form-group"><label>SYSTEM VOLTAGE (kV)</label><input type="number" id="af_voltage" placeholder="0.415" value="0.415" step="0.001"/></div>
+          <div class="form-group"><label>BOLTED FAULT CURRENT (kA)</label><input type="number" id="af_fault" placeholder="20" value="20" step="0.1"/></div>
+          <div class="form-group"><label>FAULT CLEARING TIME (ms)</label><input type="number" id="af_time" placeholder="100" value="100"/></div>
+          <div class="form-group"><label>WORKING DISTANCE (mm)</label><input type="number" id="af_dist" placeholder="600" value="600"/></div>
+          <div class="form-group"><label>EQUIPMENT TYPE</label><select id="af_equip"><option value="switchgear">Switchgear (Open Air)</option><option value="mcc">MCC / Panel Board</option><option value="cable">Cable Junction Box</option></select></div>
+          <div class="form-group"><label>ELECTRODE GAP (mm)</label><input type="number" id="af_gap" placeholder="32" value="32"/></div>
+        </div>
+        <div class="calc-actions">
+          <button class="btn-calc" onclick="calcArcFlash()">Calculate</button>
+          <button class="btn-reset" onclick="resetForm('arcflash')">Reset</button>
+          <button class="btn-pdf" onclick="downloadPDF('Arc Flash')">⬇ PDF Report</button>
+        </div>
+      </div>
+      <div class="result-box" id="result-arcflash">
+        <div class="result-title">CALCULATION RESULTS</div>
+        <div class="results-grid" id="result-arcflash-grid"></div>
+        <div class="result-note" id="result-arcflash-note"></div>
+      </div>
+    </div>
+
+    <!-- 15. MAX DEMAND -->
+    <div class="calc-panel" id="panel-maxdemand">
+      <div class="calc-header">
+        <h2>📊 Maximum Demand Calculator</h2>
+        <p>Calculate maximum demand and diversity factor for building electrical loads.</p>
+        <span class="standard-tag">IS 3043 / NBC 2016</span>
+      </div>
+      <div class="calc-form">
+        <div style="margin-bottom:1rem;">
+          <button class="btn-calc" style="font-size:.8rem;padding:.4rem .9rem;" onclick="addLoad()">+ Add Load</button>
+        </div>
+        <div id="md_loads">
+          <div class="form-grid load-row" style="margin-bottom:.8rem;align-items:end;" id="load_0">
+            <div class="form-group"><label>LOAD NAME</label><input type="text" placeholder="Lighting" value="Lighting"/></div>
+            <div class="form-group"><label>CONNECTED LOAD (kW)</label><input type="number" placeholder="10" value="10" class="md_kw"/></div>
+            <div class="form-group"><label>DEMAND FACTOR (%)</label><input type="number" placeholder="80" value="80" class="md_df"/></div>
+            <div class="form-group"><label>POWER FACTOR</label><input type="number" placeholder="0.85" value="0.85" step="0.01" class="md_pf"/></div>
+          </div>
+          <div class="form-grid load-row" style="margin-bottom:.8rem;" id="load_1">
+            <div class="form-group"><label>LOAD NAME</label><input type="text" placeholder="HVAC" value="HVAC"/></div>
+            <div class="form-group"><label>CONNECTED LOAD (kW)</label><input type="number" placeholder="50" value="50" class="md_kw"/></div>
+            <div class="form-group"><label>DEMAND FACTOR (%)</label><input type="number" placeholder="75" value="75" class="md_df"/></div>
+            <div class="form-group"><label>POWER FACTOR</label><input type="number" placeholder="0.8" value="0.8" step="0.01" class="md_pf"/></div>
+          </div>
+          <div class="form-grid load-row" style="margin-bottom:.8rem;" id="load_2">
+            <div class="form-group"><label>LOAD NAME</label><input type="text" placeholder="Power Sockets" value="Power Sockets"/></div>
+            <div class="form-group"><label>CONNECTED LOAD (kW)</label><input type="number" placeholder="20" value="20" class="md_kw"/></div>
+            <div class="form-group"><label>DEMAND FACTOR (%)</label><input type="number" placeholder="60" value="60" class="md_df"/></div>
+            <div class="form-group"><label>POWER FACTOR</label><input type="number" placeholder="0.9" value="0.9" step="0.01" class="md_pf"/></div>
+          </div>
+        </div>
+        <div class="form-grid" style="margin-top:1rem;">
+          <div class="form-group"><label>SYSTEM VOLTAGE (V)</label><select id="md_voltage"><option value="415">415V (3-Phase)</option><option value="240">240V (1-Phase)</option></select></div>
+          <div class="form-group"><label>DIVERSITY FACTOR</label><input type="number" id="md_diversity" placeholder="0.85" value="0.85" step="0.01"/></div>
+        </div>
+        <div class="calc-actions">
+          <button class="btn-calc" onclick="calcMaxDemand()">Calculate</button>
+          <button class="btn-reset" onclick="resetForm('maxdemand')">Reset</button>
+          <button class="btn-pdf" onclick="downloadPDF('Maximum Demand')">⬇ PDF Report</button>
+        </div>
+      </div>
+      <div class="result-box" id="result-maxdemand">
+        <div class="result-title">CALCULATION RESULTS</div>
+        <div class="results-grid" id="result-maxdemand-grid"></div>
+        <div class="result-note" id="result-maxdemand-note"></div>
+      </div>
+    </div>
+
+    <!-- HISTORY PANEL -->
+    <div class="calc-panel" id="panel-history">
+      <div class="calc-header">
+        <h2>📋 Saved Calculation History</h2>
+        <p>All your recent calculations are saved here automatically.</p>
+      </div>
+      <div id="historyFull" style="display:flex;flex-direction:column;gap:.6rem;"></div>
+      <button class="btn-reset" style="margin-top:1rem;" onclick="clearHistory()">Clear All History</button>
+    </div>
+
+  </main>
+</div>
+
+<!-- LOGIN MODAL -->
+<div class="modal-overlay" id="loginModal">
+  <div class="modal">
+    <button class="modal-close" onclick="hideLogin()">✕</button>
+    <h3 id="modalTitle">Welcome Back</h3>
+    <p id="modalSubtitle">Log in to save calculations and access history.</p>
+    <input class="modal-input" type="text" id="loginName" placeholder="Your Name"/>
+    <input class="modal-input" type="email" id="loginEmail" placeholder="Email address"/>
+    <input class="modal-input" type="password" id="loginPass" placeholder="Password"/>
+    <div class="modal-actions">
+      <button class="btn-modal primary" onclick="doLogin()">Log In</button>
+      <button class="btn-modal secondary" onclick="hideLogin()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─── STATE ───────────────────────────────────────────────────────────────
+let currentUser = JSON.parse(localStorage.getItem('ec_user') || 'null');
+let calcHistory = JSON.parse(localStorage.getItem('ec_history') || '[]');
+let loadCount = 3;
+
+// ─── UTILS ───────────────────────────────────────────────────────────────
+const $ = id => document.getElementById(id);
+const v = id => parseFloat($(id).value) || 0;
+const sv = id => $(id).value;
+
+function showPanel(name) {
+  document.querySelectorAll('.calc-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.calc-item').forEach(i => i.classList.remove('active'));
+  $('panel-' + name).classList.add('active');
+  const items = document.querySelectorAll('.calc-item');
+  items.forEach(item => { if(item.getAttribute('onclick') && item.getAttribute('onclick').includes("'"+name+"'")) item.classList.add('active'); });
+  // close sidebar on mobile
+  if(window.innerWidth <= 768) { $('sidebar').classList.remove('open'); $('overlayBg').classList.remove('show'); }
+}
+
+function showResult(id, items, note) {
+  const box = $('result-' + id);
+  const grid = $('result-' + id + '-grid');
+  box.classList.add('show');
+  grid.innerHTML = items.map(i => `
+    <div class="result-item">
+      <div class="result-label">${i.label}</div>
+      <div class="result-value ${i.cls||''}">${i.value}</div>
+      <div class="result-unit">${i.unit||''}</div>
+    </div>`).join('');
+  $('result-' + id + '-note').innerHTML = note || '';
+}
+
+function saveHistory(calcName, inputs, results) {
+  const entry = { calc: calcName, time: new Date().toLocaleString(), inputs, results };
+  calcHistory.unshift(entry);
+  if(calcHistory.length > 50) calcHistory.pop();
+  localStorage.setItem('ec_history', JSON.stringify(calcHistory));
+  renderHistoryFull();
+}
+
+function renderHistoryFull() {
+  const el = $('historyFull');
+  if(!el) return;
+  if(!calcHistory.length) { el.innerHTML = '<p style="color:var(--muted);font-family:var(--font-mono);font-size:.85rem;">No calculations yet.</p>'; return; }
+  el.innerHTML = calcHistory.map((h,i) => `
+    <div class="history-item" style="flex-direction:column;gap:.3rem;">
+      <div style="display:flex;justify-content:space-between;"><strong style="color:var(--accent)">${h.calc}</strong><span style="font-size:.72rem;">${h.time}</span></div>
+      <div>${h.results.slice(0,3).map(r=>`<span>${r.label}: <span style="color:var(--accent)">${r.value} ${r.unit||''}</span></span>`).join(' | ')}</div>
+    </div>`).join('');
+}
+
+function clearHistory() { calcHistory=[]; localStorage.removeItem('ec_history'); renderHistoryFull(); }
+
+function resetForm(id) {
+  $('result-'+id) && $('result-'+id).classList.remove('show');
+}
+
+function addLoad() {
+  const div = document.createElement('div');
+  div.className='form-grid load-row';
+  div.style.marginBottom='.8rem';
+  div.innerHTML=`<div class="form-group"><label>LOAD NAME</label><input type="text" placeholder="Load ${loadCount+1}"/></div><div class="form-group"><label>CONNECTED LOAD (kW)</label><input type="number" placeholder="10" value="10" class="md_kw"/></div><div class="form-group"><label>DEMAND FACTOR (%)</label><input type="number" placeholder="70" value="70" class="md_df"/></div><div class="form-group"><label>POWER FACTOR</label><input type="number" placeholder="0.85" value="0.85" step="0.01" class="md_pf"/></div>`;
+  $('md_loads').appendChild(div);
+  loadCount++;
+}
+
+// ─── LOGIN ────────────────────────────────────────────────────────────────
+function showLogin(){ $('loginModal').classList.add('show'); }
+function hideLogin(){ $('loginModal').classList.remove('show'); }
+function doLogin(){
+  const name=$('loginName').value||'User';
+  const email=$('loginEmail').value;
+  if(!email){alert('Please enter email');return;}
+  currentUser={name,email};
+  localStorage.setItem('ec_user',JSON.stringify(currentUser));
+  $('loginBtn').style.display='none';
+  $('userStatus').textContent='👤 '+name;
+  $('userStatus').style.display='inline';
+  hideLogin();
+}
+function toggleSidebar(){
+  $('sidebar').classList.toggle('open');
+  $('overlayBg').classList.toggle('show');
+}
+
+// ─── PDF DOWNLOAD ─────────────────────────────────────────────────────────
+function downloadPDF(calcName) {
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF();
+  doc.setFillColor(10,14,26);
+  doc.rect(0,0,210,297,'F');
+  doc.setTextColor(0,212,255);
+  doc.setFontSize(22);
+  doc.setFont('helvetica','bold');
+  doc.text('ElecCalc Report', 15, 20);
+  doc.setTextColor(200,210,230);
+  doc.setFontSize(13);
+  doc.text(calcName + ' Calculator', 15, 32);
+  doc.setFontSize(9);
+  doc.setTextColor(120,140,160);
+  doc.text('Generated: ' + new Date().toLocaleString(), 15, 40);
+  doc.text('Based on Indian Electrical Standards (IS / IEC / IEEE)', 15, 46);
+  doc.setDrawColor(42,58,85);
+  doc.line(15, 50, 195, 50);
+  // Results
+  const resultBox = document.querySelector('.calc-panel.active .result-box');
+  doc.setTextColor(200,210,230);
+  doc.setFontSize(11);
+  doc.setFont('helvetica','bold');
+  doc.text('CALCULATION RESULTS:', 15, 62);
+  if(resultBox && resultBox.classList.contains('show')) {
+    const items = resultBox.querySelectorAll('.result-item');
+    let y = 74;
+    items.forEach(item => {
+      const label = item.querySelector('.result-label')?.textContent || '';
+      const val = item.querySelector('.result-value')?.textContent || '';
+      const unit = item.querySelector('.result-unit')?.textContent || '';
+      doc.setFont('helvetica','normal');
+      doc.setTextColor(120,140,160);
+      doc.setFontSize(9);
+      doc.text(label+':', 15, y);
+      doc.setTextColor(0,212,255);
+      doc.setFontSize(11);
+      doc.setFont('helvetica','bold');
+      doc.text(val+' '+unit, 80, y);
+      y += 10;
+    });
+    const note = resultBox.querySelector('.result-note')?.textContent;
+    if(note){ doc.setTextColor(120,140,160);doc.setFontSize(9);doc.setFont('helvetica','normal');const lines=doc.splitTextToSize(note,160);doc.text(lines,15,y+5); }
+  } else {
+    doc.setFont('helvetica','normal');doc.setTextColor(120,140,160);doc.setFontSize(10);doc.text('No results calculated yet. Please run the calculation first.',15,74);
+  }
+  doc.setTextColor(42,58,85);doc.setFontSize(8);doc.text('© ElecCalc | Professional Electrical Design Calculators | India',15,285);
+  doc.save('ElecCalc_'+calcName.replace(/ /g,'_')+'.pdf');
+}
+
+// ─── CALCULATION ENGINES ─────────────────────────────────────────────────
+
+// Resistance tables (mΩ/m at 75°C) — copper
+const cableR = {1.5:14.48,2.5:8.71,4:5.45,6:3.63,10:2.16,16:1.36,25:0.863,35:0.627,50:0.469,70:0.328,95:0.236,120:0.188,150:0.153,185:0.123,240:0.0943};
+const cableR_al = {1.5:23.7,2.5:14.2,4:8.9,6:5.92,10:3.54,16:2.22,25:1.41,35:1.02,50:0.762,70:0.535,95:0.383,120:0.305,150:0.247,185:0.199,240:0.153};
+// Ampacity (copper, open air, 40°C ambient, IS 1554)
+const ampacity = {1.5:19,2.5:26,4:34,6:44,10:60,16:80,25:105,35:130,50:160,70:200,95:240,120:278,150:318,185:362,240:424};
+const ampacity_al = {1.5:14,2.5:19,4:26,6:34,10:46,16:61,25:80,35:99,50:122,70:153,95:184,120:212,150:244,185:278,240:326};
+
+// Derating factors
+const tempDerate = {30:1.08,35:1.04,40:1.0,45:0.96,50:0.91,55:0.87,60:0.82};
+const installDerate = {air:1.0,tray:0.95,conduit:0.80,direct:0.85};
+const groupDerate = {1:1.0,2:0.80,3:0.70,4:0.65,5:0.60,6:0.57};
+
+function calcCableSizing() {
+  const Iload = v('cs_current');
+  const material = sv('cs_material');
+  const install = sv('cs_install');
+  const temp = v('cs_temp');
+  const grouping = Math.min(6, Math.round(v('cs_grouping')));
+
+  const tdf = tempDerate[temp] || 1.0;
+  const idf = installDerate[install];
+  const gdf = groupDerate[grouping] || 0.57;
+  const totalDerate = tdf * idf * gdf;
+  const Idesign = Iload / totalDerate;
+
+  const amp = material === 'copper' ? ampacity : ampacity_al;
+  let selectedSize = null;
+  const sizes = Object.keys(amp).map(Number).sort((a,b)=>a-b);
+  for(const sz of sizes) { if(amp[sz] >= Idesign) { selectedSize = sz; break; } }
+  if(!selectedSize) selectedSize = sizes[sizes.length-1];
+
+  const actualCap = amp[selectedSize] * totalDerate;
+  const utilisation = ((Iload / actualCap)*100).toFixed(1);
+
+  const results = [
+    {label:'Required Capacity',value:Idesign.toFixed(1),unit:'A'},
+    {label:'Selected Cable',value:selectedSize,unit:'mm²',cls:'ok'},
+    {label:'Derated Capacity',value:actualCap.toFixed(1),unit:'A'},
+    {label:'Utilisation',value:utilisation,unit:'%',cls:utilisation>100?'fail':utilisation>85?'warn':'ok'},
+    {label:'Temp Derate',value:(tdf*100).toFixed(0),unit:'%'},
+    {label:'Grouping Derate',value:(gdf*100).toFixed(0),unit:'%'},
+  ];
+  showResult('cable', results, `✅ Selected: ${selectedSize}mm² ${material} cable. Derated capacity: ${actualCap.toFixed(1)}A at ${temp}°C, ${grouping} cables in group, ${install} installation. Utilisation: ${utilisation}%.`);
+  saveHistory('Cable Sizing', {Iload, material, install, temp, grouping}, results);
+}
+
+function calcVoltageDrop() {
+  const Vn = v('vd_voltage');
+  const I = v('vd_current');
+  const L = v('vd_length');
+  const size = parseFloat(sv('vd_size'));
+  const material = sv('vd_material');
+  const pf = v('vd_pf');
+  const isThreePhase = Vn > 300;
+
+  const r = material === 'copper' ? cableR[size] : cableR_al[size]; // mΩ/m
+  const R = r * L / 1000; // Ω total (one way)
+  let Vdrop;
+  if(isThreePhase) { Vdrop = Math.sqrt(3) * I * R * pf; }
+  else { Vdrop = 2 * I * R * pf; }
+  const VdropPct = (Vdrop / Vn * 100);
+  const Vreceiving = Vn - Vdrop;
+  const maxAllowed = Vn * 0.05;
+  const status = VdropPct <= 3 ? 'ok' : VdropPct <= 5 ? 'warn' : 'fail';
+
+  const results = [
+    {label:'Voltage Drop',value:Vdrop.toFixed(2),unit:'V'},
+    {label:'Drop %',value:VdropPct.toFixed(2),unit:'%',cls:status},
+    {label:'Receiving Voltage',value:Vreceiving.toFixed(1),unit:'V'},
+    {label:'Max Allowed Drop',value:maxAllowed.toFixed(1),unit:'V (5%)'},
+    {label:'Cable Resistance',value:(R*1000).toFixed(2),unit:'mΩ'},
+    {label:'Status',value:status==='ok'?'PASS ✓':status==='warn'?'MARGINAL ⚠':'FAIL ✗',unit:'',cls:status},
+  ];
+  const note = VdropPct > 5 ? `⚠️ Voltage drop exceeds 5% limit per IS 732. Increase cable size or reduce cable length. Consider ${size<240?'larger cable':'multiple parallel cables'}.` : `✅ Voltage drop ${VdropPct.toFixed(2)}% is within the 5% limit per IS 732.`;
+  showResult('voltdrop', results, note);
+  saveHistory('Voltage Drop', {Vn, I, L, size, material, pf}, results);
+}
+
+function calcVoltageRise() {
+  const Vn = v('vr_voltage');
+  const I = v('vr_current');
+  const L = v('vr_length');
+  const size = parseFloat(sv('vr_size'));
+  const material = sv('vr_material');
+  const pf = v('vr_pf');
+  const isThreePhase = Vn > 300;
+  const r = material === 'copper' ? cableR[size] : cableR_al[size];
+  const R = r * L / 1000;
+  const Vrise = isThreePhase ? Math.sqrt(3)*I*R*pf : 2*I*R*pf;
+  const VrisePct = (Vrise/Vn*100);
+  const Vat = Vn + Vrise;
+  const status = VrisePct <= 3 ? 'ok' : VrisePct <= 6 ? 'warn' : 'fail';
+  const results = [
+    {label:'Voltage Rise',value:Vrise.toFixed(2),unit:'V'},
+    {label:'Rise %',value:VrisePct.toFixed(2),unit:'%',cls:status},
+    {label:'Voltage at Source',value:Vat.toFixed(1),unit:'V'},
+    {label:'Status',value:VrisePct<=6?'ACCEPTABLE ✓':'EXCEEDS LIMIT ✗',unit:'',cls:status},
+  ];
+  showResult('voltrise', results, VrisePct>6?`⚠️ Voltage rise exceeds 6%. Consider larger cable or shorter run.`:`✅ Voltage rise ${VrisePct.toFixed(2)}% is acceptable.`);
+  saveHistory('Voltage Rise', {}, results);
+}
+
+function calcMotorCurrent() {
+  const P = v('mc_power') * 1000; // W
+  const V = v('mc_voltage');
+  const pf = v('mc_pf');
+  const eff = v('mc_eff') / 100;
+  const sf = v('mc_sf');
+  const startMethod = sv('mc_start');
+  const isThreePhase = V > 300;
+
+  const FLC = isThreePhase
+    ? (P * sf) / (Math.sqrt(3) * V * pf * eff)
+    : (P * sf) / (V * pf * eff);
+
+  const startMultiplier = {dol:6,star_delta:2,vfd:1.5,auto:2.5};
+  const Istart = FLC * startMultiplier[startMethod];
+  const cableSize = FLC * 1.25;
+  const OLRelay = FLC * 1.05;
+  const MCB = FLC * 2.5;
+
+  const results = [
+    {label:'Full Load Current',value:FLC.toFixed(2),unit:'A'},
+    {label:'Starting Current',value:Istart.toFixed(1),unit:'A'},
+    {label:'Cable Rating',value:cableSize.toFixed(1),unit:'A (min)'},
+    {label:'OL Relay Setting',value:OLRelay.toFixed(2),unit:'A'},
+    {label:'MCB / MCCB Rating',value:MCB.toFixed(1),unit:'A (min)'},
+    {label:'Input kVA',value:(FLC*V*Math.sqrt(3)/1000).toFixed(2),unit:'kVA'},
+  ];
+  showResult('motorcurrent', results, `✅ ${v('mc_power')}kW motor at ${V}V. FLC = ${FLC.toFixed(2)}A. Starting current (${startMethod}): ${Istart.toFixed(1)}A. Cable should be rated min ${cableSize.toFixed(1)}A.`);
+  saveHistory('Motor Current', {}, results);
+}
+
+function calcMotorSpeed() {
+  const f = v('ms_freq');
+  const poles = v('ms_poles');
+  const slip = v('ms_slip') / 100;
+  const Ns = (120 * f) / poles;
+  const Nr = Ns * (1 - slip);
+  const actualSlip = slip * 100;
+
+  const results = [
+    {label:'Synchronous Speed',value:Ns.toFixed(0),unit:'RPM'},
+    {label:'Rotor Speed',value:Nr.toFixed(0),unit:'RPM'},
+    {label:'Slip',value:actualSlip.toFixed(1),unit:'%'},
+    {label:'Poles',value:poles.toFixed(0),unit:''},
+    {label:'Frequency',value:f,unit:'Hz'},
+    {label:'Speed Diff',value:(Ns-Nr).toFixed(0),unit:'RPM'},
+  ];
+  showResult('motorspeed', results, `✅ ${poles}-pole motor at ${f}Hz. Synchronous: ${Ns}RPM, Actual: ${Nr.toFixed(0)}RPM, Slip: ${actualSlip.toFixed(1)}%.`);
+  saveHistory('Motor Speed', {}, results);
+}
+
+function calcMotorTorque() {
+  const P = v('mt_power') * 1000;
+  const N = v('mt_speed');
+  const Tstart_pct = v('mt_start_torque') / 100;
+  const Tpullout_pct = v('mt_pullout') / 100;
+  const omega = (2 * Math.PI * N) / 60;
+  const Trated = P / omega;
+  const Tstart = Trated * Tstart_pct;
+  const Tpullout = Trated * Tpullout_pct;
+
+  const results = [
+    {label:'Rated Torque',value:Trated.toFixed(1),unit:'Nm'},
+    {label:'Starting Torque',value:Tstart.toFixed(1),unit:'Nm'},
+    {label:'Pull-Out Torque',value:Tpullout.toFixed(1),unit:'Nm'},
+    {label:'Angular Velocity',value:omega.toFixed(2),unit:'rad/s'},
+    {label:'Rated Power',value:v('mt_power'),unit:'kW'},
+    {label:'Rated Speed',value:N,unit:'RPM'},
+  ];
+  showResult('motortorque', results, `✅ ${v('mt_power')}kW motor at ${N}RPM. Rated torque: ${Trated.toFixed(1)}Nm, Starting: ${Tstart.toFixed(1)}Nm.`);
+  saveHistory('Motor Torque', {}, results);
+}
+
+function calcTransformer() {
+  const kVA = v('tr_kva') * 1000;
+  const Vpri = v('tr_vpri');
+  const Vsec = v('tr_vsec');
+  const phases = v('tr_phase');
+  const eff = v('tr_eff') / 100;
+
+  const k = phases === 3 ? Math.sqrt(3) : 1;
+  const Ipri = kVA / (k * Vpri);
+  const Isec = kVA / (k * Vsec);
+  const ratio = Vpri / Vsec;
+  const losses = kVA * (1 - eff);
+
+  const results = [
+    {label:'Primary Current',value:Ipri.toFixed(2),unit:'A'},
+    {label:'Secondary Current',value:Isec.toFixed(2),unit:'A'},
+    {label:'Turns Ratio',value:ratio.toFixed(2),unit:''},
+    {label:'Full Load Loss',value:losses.toFixed(0),unit:'W'},
+    {label:'Rating',value:(v('tr_kva')),unit:'kVA'},
+    {label:'Phases',value:phases,unit:'-phase'},
+  ];
+  showResult('transformer', results, `✅ ${v('tr_kva')}kVA transformer. Primary: ${Ipri.toFixed(2)}A @ ${Vpri}V, Secondary: ${Isec.toFixed(2)}A @ ${Vsec}V.`);
+  saveHistory('Transformer Current', {}, results);
+}
+
+function calcTransFault() {
+  const kVA = v('tf_kva') * 1000;
+  const Vsec = v('tf_vsec');
+  const Vz = v('tf_imp') / 100;
+  const phases = v('tf_phase');
+  const k = phases === 3 ? Math.sqrt(3) : 1;
+  const Ifl = kVA / (k * Vsec);
+  const Isc = Ifl / Vz;
+  const asymFactor = 1.8;
+  const Ipeak = Isc * asymFactor * Math.sqrt(2);
+
+  const results = [
+    {label:'Full Load Current',value:Ifl.toFixed(1),unit:'A'},
+    {label:'Symmetrical Fault (Isc)',value:(Isc/1000).toFixed(2),unit:'kA',cls:'fail'},
+    {label:'Peak Fault Current',value:(Ipeak/1000).toFixed(2),unit:'kA'},
+    {label:'Transformer Impedance',value:(Vz*100).toFixed(1),unit:'%'},
+    {label:'Fault MVA',value:(Isc*Vsec*k/1e6).toFixed(2),unit:'MVA'},
+    {label:'Equipment withstand needed',value:(Isc/1000).toFixed(2),unit:'kA sym'},
+  ];
+  showResult('transfault', results, `⚡ Symmetrical fault: ${(Isc/1000).toFixed(2)}kA. All switchgear & cables must have fault withstand ≥ ${(Isc/1000).toFixed(2)}kA for 1 sec.`);
+  saveHistory('Transformer Fault', {}, results);
+}
+
+function calcGenCurrent() {
+  const kVA = v('gc_kva') * 1000;
+  const V = v('gc_voltage');
+  const pf = v('gc_pf');
+  const phases = v('gc_phase');
+  const k = phases === 3 ? Math.sqrt(3) : 1;
+  const Ifl = kVA / (k * V);
+  const kW = kVA * pf / 1000;
+  const cableMin = Ifl * 1.25;
+
+  const results = [
+    {label:'Full Load Current',value:Ifl.toFixed(2),unit:'A'},
+    {label:'Active Power',value:kW.toFixed(1),unit:'kW'},
+    {label:'Apparent Power',value:v('gc_kva'),unit:'kVA'},
+    {label:'Min Cable Rating',value:cableMin.toFixed(1),unit:'A'},
+    {label:'CB Rating (min)',value:(Ifl*1.1).toFixed(1),unit:'A'},
+    {label:'Power Factor',value:pf,unit:''},
+  ];
+  showResult('gencurrent', results, `✅ ${v('gc_kva')}kVA DG Set @ ${V}V. FLC = ${Ifl.toFixed(2)}A. Min cable: ${cableMin.toFixed(1)}A.`);
+  saveHistory('Generator Current', {}, results);
+}
+
+function calcGenFault() {
+  const kVA = v('gf_kva') * 1000;
+  const V = v('gf_voltage');
+  const Xdpp = v('gf_xd') / 100;
+  const Xdp = v('gf_xdp') / 100;
+  const Xds = v('gf_xds') / 100;
+  const Ibase = kVA / (Math.sqrt(3) * V);
+  const Ipp = Ibase / Xdpp;
+  const Ip = Ibase / Xdp;
+  const Is = Ibase / Xds;
+
+  const results = [
+    {label:'Base Current',value:Ibase.toFixed(1),unit:'A'},
+    {label:'Sub-transient (Isc\'\')',value:(Ipp/1000).toFixed(3),unit:'kA',cls:'fail'},
+    {label:'Transient (Isc\')',value:(Ip/1000).toFixed(3),unit:'kA'},
+    {label:'Steady-state (Isc)',value:(Is/1000).toFixed(3),unit:'kA'},
+    {label:'Xd\'\'',value:(Xdpp*100).toFixed(1),unit:'%'},
+    {label:'Peak Asymmetric',value:(Ipp*1.8*Math.sqrt(2)/1000).toFixed(3),unit:'kA'},
+  ];
+  showResult('genfault', results, `⚡ Sub-transient fault: ${(Ipp/1000).toFixed(3)}kA. This is the highest fault level used for equipment short circuit rating.`);
+  saveHistory('Generator Fault', {}, results);
+}
+
+function calcBattery() {
+  const W = v('bat_load');
+  const H = v('bat_hours');
+  const V = v('bat_voltage');
+  const DoD = v('bat_dod') / 100;
+  const eff = v('bat_eff') / 100;
+  const temp = v('bat_temp');
+  const Wh = W * H;
+  const Ah = (Wh / V / eff / DoD) * temp;
+  const kWh = Wh / 1000;
+  const cells = Math.ceil(V / 2);
+
+  const results = [
+    {label:'Required Capacity',value:Ah.toFixed(0),unit:'Ah',cls:'ok'},
+    {label:'Energy Required',value:kWh.toFixed(2),unit:'kWh'},
+    {label:'No. of Cells (2V)',value:cells,unit:'cells'},
+    {label:'Battery Voltage',value:V,unit:'V DC'},
+    {label:'Backup Duration',value:H,unit:'Hours'},
+    {label:'Depth of Discharge',value:(DoD*100).toFixed(0),unit:'%'},
+  ];
+  showResult('battery', results, `✅ Required battery: ${Ah.toFixed(0)}Ah @ ${V}V DC for ${H}hr backup at ${W}W load. Use ${cells} cells of 2V each.`);
+  saveHistory('Battery Size', {}, results);
+}
+
+function calcFullLoad() {
+  const ptype = sv('fl_type');
+  const P = v('fl_power') * 1000;
+  const V = v('fl_voltage');
+  const pf = v('fl_pf');
+  const phases = v('fl_phase');
+  const k = phases === 3 ? Math.sqrt(3) : 1;
+  let I, kVA, kW;
+  if(ptype === 'kw') { kW = P/1000; kVA = kW/pf; I = (kVA*1000)/(k*V); }
+  else { kVA = P/1000; kW = kVA*pf; I = (P)/(k*V); }
+
+  const results = [
+    {label:'Full Load Current',value:I.toFixed(2),unit:'A',cls:'ok'},
+    {label:'Active Power',value:kW.toFixed(2),unit:'kW'},
+    {label:'Apparent Power',value:kVA.toFixed(2),unit:'kVA'},
+    {label:'Reactive Power',value:(kVA*Math.sin(Math.acos(pf))).toFixed(2),unit:'kVAR'},
+    {label:'Power Factor',value:pf,unit:''},
+    {label:'Min Cable',value:(I*1.25).toFixed(1),unit:'A'},
+  ];
+  showResult('fullload', results, `✅ FLC = ${I.toFixed(2)}A. Minimum cable rating = ${(I*1.25).toFixed(1)}A (125% FLC per IS 732).`);
+  saveHistory('Full Load Current', {}, results);
+}
+
+function calcThreePhase() {
+  const V = v('tp_voltage');
+  const I = v('tp_current');
+  const pf = v('tp_pf');
+  const kVA = (Math.sqrt(3) * V * I) / 1000;
+  const kW = kVA * pf;
+  const kVAR = kVA * Math.sin(Math.acos(pf));
+  const angle = (Math.acos(pf) * 180 / Math.PI).toFixed(1);
+
+  const results = [
+    {label:'Apparent Power',value:kVA.toFixed(2),unit:'kVA'},
+    {label:'Active Power',value:kW.toFixed(2),unit:'kW'},
+    {label:'Reactive Power',value:kVAR.toFixed(2),unit:'kVAR'},
+    {label:'Phase Current',value:I,unit:'A'},
+    {label:'Phase Voltage',value:(V/Math.sqrt(3)).toFixed(1),unit:'V'},
+    {label:'Phase Angle',value:angle,unit:'°'},
+  ];
+  showResult('threephase', results, `✅ 3-Phase system: ${kVA.toFixed(2)}kVA | ${kW.toFixed(2)}kW | ${kVAR.toFixed(2)}kVAR at PF=${pf}.`);
+  saveHistory('Three Phase Power', {}, results);
+}
+
+function calcArcFlash() {
+  const V = v('af_voltage');
+  const Ibf = v('af_fault');
+  const t = v('af_time') / 1000;
+  const D = v('af_dist') / 1000;
+  const equip = sv('af_equip');
+
+  // Simplified IEEE 1584 estimation
+  const kFactor = equip === 'switchgear' ? 1.0 : equip === 'mcc' ? 0.9 : 0.8;
+  const Ia = Ibf * 0.85 * kFactor;
+  const En = 0.0093 * (Math.pow(Ia, 0.5)) * t * (1 / (D * D)) * 612 * 20;
+  const IE = En * kFactor;
+  const AFB = 1.73 * Math.sqrt(IE / 1.2) * 1000;
+
+  let ppe, category;
+  if(IE < 1.2){category='0';ppe='Cotton underwear only';}
+  else if(IE < 4){category='1';ppe='FR shirt & pants (4 cal/cm²)';}
+  else if(IE < 8){category='2';ppe='FR shirt, pants & jacket (8 cal/cm²)';}
+  else if(IE < 25){category='3';ppe='FR coverall, jacket & hood (25 cal/cm²)';}
+  else if(IE < 40){category='4';ppe='Heavy FR coverall + multilayer (40 cal/cm²)';}
+  else{category='D';ppe='DO NOT WORK — De-energize first';}
+
+  const results = [
+    {label:'Incident Energy',value:IE.toFixed(2),unit:'cal/cm²',cls:IE>8?'fail':IE>4?'warn':'ok'},
+    {label:'Arc Flash Boundary',value:(AFB/1000).toFixed(2),unit:'m'},
+    {label:'Arcing Current',value:Ia.toFixed(2),unit:'kA'},
+    {label:'Fault Duration',value:(t*1000).toFixed(0),unit:'ms'},
+    {label:'PPE Category',value:'Cat '+category,unit:'',cls:category==='D'||category==='4'?'fail':category==='3'?'warn':'ok'},
+    {label:'Working Distance',value:(D*1000).toFixed(0),unit:'mm'},
+  ];
+  showResult('arcflash', results, `⚡ Incident Energy: ${IE.toFixed(2)} cal/cm². Required PPE: ${ppe}. Arc Flash Boundary: ${(AFB/1000).toFixed(2)}m from source.`);
+  saveHistory('Arc Flash', {}, results);
+}
+
+function calcMaxDemand() {
+  const rows = document.querySelectorAll('.load-row');
+  const diversity = v('md_diversity');
+  const V = v('md_voltage');
+  const isThreePhase = V > 300;
+  let totalConnected = 0, totalDemand = 0, totalKVA = 0;
+
+  rows.forEach(row => {
+    const kw = parseFloat(row.querySelector('.md_kw')?.value) || 0;
+    const df = parseFloat(row.querySelector('.md_df')?.value) || 100;
+    const pf = parseFloat(row.querySelector('.md_pf')?.value) || 0.85;
+    totalConnected += kw;
+    const demand = kw * (df / 100);
+    totalDemand += demand;
+    totalKVA += demand / pf;
+  });
+
+  const MD_kW = totalDemand * diversity;
+  const MD_kVA = totalKVA * diversity;
+  const avgPF = MD_kW / MD_kVA;
+  const k = isThreePhase ? Math.sqrt(3) : 1;
+  const Imd = (MD_kVA * 1000) / (k * V);
+
+  const results = [
+    {label:'Max Demand (kW)',value:MD_kW.toFixed(1),unit:'kW',cls:'ok'},
+    {label:'Max Demand (kVA)',value:MD_kVA.toFixed(1),unit:'kVA'},
+    {label:'Max Demand Current',value:Imd.toFixed(1),unit:'A'},
+    {label:'Total Connected',value:totalConnected.toFixed(1),unit:'kW'},
+    {label:'Average PF',value:avgPF.toFixed(3),unit:''},
+    {label:'Diversity Factor',value:diversity,unit:''},
+  ];
+  showResult('maxdemand', results, `✅ Maximum demand = ${MD_kW.toFixed(1)}kW / ${MD_kVA.toFixed(1)}kVA at ${V}V. Incoming incomer rating ≥ ${(Imd*1.25).toFixed(0)}A.`);
+  saveHistory('Maximum Demand', {}, results);
+}
+
+// ─── INIT ─────────────────────────────────────────────────────────────────
+if(currentUser) {
+  $('loginBtn').style.display='none';
+  $('userStatus').textContent='👤 '+currentUser.name;
+  $('userStatus').style.display='inline';
+}
+renderHistoryFull();
+showPanel('home');
+</script>
+</body>
+</html>
